@@ -20,6 +20,13 @@ struct ServerProcess(Mutex<Option<Child>>);
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            // Second launch: focus the existing window and exit this instance.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .setup(|app| {
             let exe_dir = std::env::current_exe()
                 .ok()
@@ -29,7 +36,8 @@ fn main() {
             let server_exe = find_sidecar(&exe_dir, &resource_dir);
             let data_dir = data_dir();
 
-            if server_exe.exists() {
+            let mut ready = server_alive();
+            if !ready && server_exe.exists() {
                 std::fs::create_dir_all(&data_dir)?;
                 let mut cmd = Command::new(&server_exe);
                 cmd.current_dir(server_exe.parent().unwrap_or(&resource_dir))
@@ -48,10 +56,11 @@ fn main() {
                 })?;
                 app.manage(ServerProcess(Mutex::new(Some(child))));
 
-                if !wait_for_server() {
+                ready = wait_for_server();
+                if !ready {
                     eprintln!("RacerUI server did not respond on {SERVER_ADDR} within {READY_TIMEOUT:?}");
                 }
-            } else {
+            } else if !ready {
                 eprintln!(
                     "sidecar not found at {} - assuming the server is already running",
                     server_exe.display()
@@ -131,21 +140,31 @@ fn data_dir() -> PathBuf {
 fn wait_for_server() -> bool {
     let deadline = Instant::now() + READY_TIMEOUT;
     while Instant::now() < deadline {
-        if let Ok(mut stream) = TcpStream::connect(SERVER_ADDR) {
-            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-            let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-            if stream
-                .write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-                .is_ok()
-            {
-                let mut reader = BufReader::new(stream);
-                let mut status = String::new();
-                if reader.read_line(&mut status).is_ok() && status.contains(" 200") {
-                    return true;
-                }
-            }
+        if server_alive() {
+            return true;
         }
         std::thread::sleep(Duration::from_millis(250));
     }
     false
 }
+
+/// One-shot check: is a server already answering healthz on 6500?
+fn server_alive() -> bool {
+    if let Ok(mut stream) = TcpStream::connect(SERVER_ADDR) {
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+        if stream
+            .write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            .is_ok()
+        {
+            let mut reader = BufReader::new(stream);
+            let mut status = String::new();
+            if reader.read_line(&mut status).is_ok() && status.contains(" 200") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+

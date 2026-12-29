@@ -4,6 +4,8 @@ namespace RacerUI.Models
 {
     public class Config
     {
+        public string Version { get; set; } = "";
+        public string InstallDir { get; set; } = "";
         public ConfigAdmin Admin { get; set; } = new();
         public ConfigLLM LLM { get; set; } = new();
     }

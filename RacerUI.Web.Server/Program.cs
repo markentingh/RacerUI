@@ -126,6 +126,20 @@ var builtConfig = new ConfigurationBuilder()
                 .AddEnvironmentVariables().Build();
 builtConfig.Bind(App.Config);
 
+//stamp install dir + version so the updater can find where the app lives.
+//version.txt is staged next to the exe by publish.bat.
+{
+    var installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+    var versionFile = Path.Combine(installDir, "version.txt");
+    var version = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : App.Version;
+    if (App.Config.InstallDir != installDir || App.Config.Version != version)
+    {
+        App.Config.InstallDir = installDir;
+        App.Config.Version = version;
+        App.SaveConfig();
+    }
+}
+
 //get LLM private keys
 LLMs.Available[LLMs.Models.Qwen].PrivateKey = App.Config.LLM.Qwen.PrivateKey ?? "";
 LLMs.Available[LLMs.Models.ChatGPT].PrivateKey = App.Config.LLM.ChatGPT.PrivateKey ?? "";

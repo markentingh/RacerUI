@@ -150,6 +150,16 @@
             font-size: 1.15em;
         }
 
+        .update-modal-spinner {
+            align-self: center;
+            width: 2.5em;
+            height: 2.5em;
+            border: 0.35em solid rgba(128, 128, 128, 0.3);
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: update-spin 0.8s linear infinite;
+        }
+
         .quit-modal-actions {
             display: flex;
             justify-content: flex-end;
@@ -166,4 +176,8 @@
             }
         }
     }
+}
+
+@keyframes update-spin {
+    to { transform: rotate(360deg); }
 }
