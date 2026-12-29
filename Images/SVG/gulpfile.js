@@ -27,12 +27,12 @@ gulp.task('icons', function () {
     .pipe(replace(' fill="#ffffff"', ''))
     .pipe(replace(' fill="#000000"', ''))
     .pipe(replace(' fill="#000"', ''))
-	.pipe(gulp.dest('../../App/wwwroot/images'));
+	.pipe(gulp.dest('../../RacerUI.Web.Client/public/images'));
 });
 
 gulp.task('logo', function () {
   return gulp
     .src('./racerui-logo/*.svg')
     .pipe(svgstore())
-	.pipe(gulp.dest('../../App/wwwroot/images'));
+	.pipe(gulp.dest('../../RacerUI.Web.Client/public/images'));
 });

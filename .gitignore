@@ -15,7 +15,7 @@ config.*.json
 .config/
 **/wwwroot/css/
 **/wwwroot/js/
-App/SQL/*.sql
+RacerUI.SQL/*.sql
 git-add.bat
 AGENTS.md
 .windsurf/
@@ -201,3 +201,4 @@ FakesAssemblies/
 GeneratedArtifacts/
 _Pvt_Extensions/
 ModelManifest.xml
+publish/
